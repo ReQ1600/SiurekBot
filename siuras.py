@@ -17,6 +17,34 @@ intents = discord.Intents.default()
 intents.message_content = True
 intents.voice_states = True
 
+song_queues = {}
+
+def get_queue(guild_id: int):
+    if guild_id not in song_queues:
+        song_queues[guild_id] = []
+    return song_queues[guild_id]
+
+async def play_next(ctx):
+    vc = ctx.guild.voice_client
+    queue = get_queue(ctx.guild.id)
+
+    if not queue:
+        return
+
+    song = queue.pop(0)
+
+    source = discord.FFmpegPCMAudio(song["url"])
+
+    def after_playing(error):
+        if error:
+            print(error)
+
+        siurek.loop.create_task(play_next(ctx))
+
+    vc.play(source, after=after_playing)
+
+    await ctx.send(f"gram: {song['title']}")
+
 siurek = commands.Bot(command_prefix='!', intents=intents)
 @siurek.event
 async def on_ready():
@@ -50,15 +78,14 @@ async def join(ctx: commands.Context, *, channel_name: str):
     return
 
 @siurek.command()
-async def leave(ctx: commands.Context):
-    vc = ctx.voice_client
+async def wyjdź(ctx: commands.Context):
+    song_queues[ctx.guild.id] = []
 
-    if not vc:
-        await ctx.send("NOJAK")
-        return
-    
-    await ctx.send("ok")
-    await vc.disconnect()
+    vc = ctx.voice_client
+    if vc:
+        await vc.disconnect()
+
+    await ctx.send("najgoo")
 
 @siurek.command()
 async def zagraj(ctx: commands.Context, url: str):
@@ -71,18 +98,22 @@ async def zagraj(ctx: commands.Context, url: str):
         
     vc = ctx.voice_client
 
+    queue = get_queue(ctx.guild.id)
+
     with yt_dlp.YoutubeDL(YTDL_OPTIONS) as ydl:
         info = ydl.extract_info(url, download=False)
-        stream_url = info["url"]
 
-    source = discord.FFmpegPCMAudio(stream_url, **FFMPEG_OPTIONS)
+    song = {
+        "title": info["title"],
+        "url": info["url"]
+    }
 
-    if vc.is_playing():
-        vc.stop()
+    queue.append(song)
 
-    vc.play(source)
+    await ctx.send("dodane do kolejki")
 
-    await ctx.send(f"ok")
+    if not vc.is_playing():
+        await play_next(ctx)
 
 @siurek.command()
 async def stop(ctx):
@@ -93,6 +124,28 @@ async def stop(ctx):
         await ctx.send("ok")
     else:
         await ctx.send("nic nie gra dosłownie")
+
+@siurek.command()
+async def skip(ctx: commands.Context):
+    vc = ctx.voice_client
+
+    if vc and vc.is_playing():
+        vc.stop()
+        await ctx.send("ok")
+        await play_next(ctx)
+    else:
+        await ctx.send("nic nie gra")
+
+@siurek.command()
+async def pkp(ctx: commands.Context):
+    q = get_queue(ctx.guild.id)
+
+    if not q:
+        await ctx.send("kolejka pusta")
+        return
+
+    msg = "\n".join([f"{i+1}. {song['tytuł']}" for i, song in enumerate(q)])
+    await ctx.send(f"kolejka:\n{msg}")
 
 with open("key", "r") as f:
     TOKEN = f.readline().strip()
