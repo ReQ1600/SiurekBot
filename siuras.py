@@ -119,6 +119,7 @@ async def zagraj(ctx: commands.Context, url: str):
 
 @siuras.command()
 async def stop(ctx):
+    song_queues[ctx.guild.id] = []
     vc = ctx.voice_client
 
     if vc and vc.is_playing():
