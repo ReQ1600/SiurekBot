@@ -39,22 +39,23 @@ async def play_next(ctx):
         if error:
             print(error)
 
-        siurek.loop.create_task(play_next(ctx))
+        siuras.loop.create_task(play_next(ctx))
 
     vc.play(source, after=after_playing)
 
     await ctx.send(f"gram: {song['title']}")
 
-siurek = commands.Bot(command_prefix='!', intents=intents)
-@siurek.event
-async def on_ready():
-    print(f"{siurek.user} ready")
+siuras = commands.Bot(command_prefix='!', intents=intents)
 
-@siurek.command()
+@siuras.event
+async def on_ready():
+    print(f"{siuras.user} ready")
+
+@siuras.command()
 async def miał(ctx: commands.Context):
     await ctx.send("miał")
 
-@siurek.command()
+@siuras.command()
 async def join(ctx: commands.Context, *, channel_name: str):
     channel = discord.utils.get(ctx.guild.voice_channels, name=channel_name)
 
@@ -62,7 +63,7 @@ async def join(ctx: commands.Context, *, channel_name: str):
         await ctx.send("pojebało cie")
         return
 
-    me = ctx.guild.get_member(siurek.user.id)
+    me = ctx.guild.get_member(siuras.user.id)
 
     if not channel.permissions_for(me).connect:
         await ctx.send("nie")
@@ -77,7 +78,7 @@ async def join(ctx: commands.Context, *, channel_name: str):
     await ctx.send("git")
     return
 
-@siurek.command()
+@siuras.command()
 async def wyjdź(ctx: commands.Context):
     song_queues[ctx.guild.id] = []
 
@@ -87,7 +88,7 @@ async def wyjdź(ctx: commands.Context):
 
     await ctx.send("najgoo")
 
-@siurek.command()
+@siuras.command()
 async def zagraj(ctx: commands.Context, url: str):
     if not ctx.voice_client:
         if ctx.author.voice:
@@ -115,7 +116,7 @@ async def zagraj(ctx: commands.Context, url: str):
     if not vc.is_playing():
         await play_next(ctx)
 
-@siurek.command()
+@siuras.command()
 async def stop(ctx):
     vc = ctx.voice_client
 
@@ -125,7 +126,7 @@ async def stop(ctx):
     else:
         await ctx.send("nic nie gra dosłownie")
 
-@siurek.command()
+@siuras.command()
 async def skip(ctx: commands.Context):
     vc = ctx.voice_client
 
@@ -136,18 +137,23 @@ async def skip(ctx: commands.Context):
     else:
         await ctx.send("nic nie gra")
 
-@siurek.command()
-async def pkp(ctx: commands.Context):
+@siuras.command()
+async def skp(ctx: commands.Context):
     q = get_queue(ctx.guild.id)
 
     if not q:
         await ctx.send("kolejka pusta")
         return
 
-    msg = "\n".join([f"{i+1}. {song['tytuł']}" for i, song in enumerate(q)])
+    msg = "\n".join([f"{i+1}. {song['title']}" for i, song in enumerate(q)])
     await ctx.send(f"kolejka:\n{msg}")
+
+@siuras.command()
+async def siurek(ctx: commands.Context):
+    msg = "\nkomendy:\n".join([cmd.name for cmd in siuras.commands])
+    await ctx.send(msg)
 
 with open("key", "r") as f:
     TOKEN = f.readline().strip()
 
-siurek.run(TOKEN)
+siuras.run(TOKEN)
