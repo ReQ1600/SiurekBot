@@ -1,6 +1,7 @@
 import discord
 from discord.ext import commands
 import yt_dlp
+import random
 
 YTDL_OPTIONS = {
     "format": "bestaudio/best",
@@ -151,6 +152,66 @@ async def skp(ctx: commands.Context):
 async def siurek(ctx: commands.Context):
     msg = "\nkomendy:\n".join([cmd.name for cmd in siuras.commands])
     await ctx.send(msg)
+
+@siuras.command()
+async def gierda(ctx: commands.Context, *, gierda_amnt: int = None):
+    await ctx.send("Kocham Mateusz Gierdewicz")
+
+    if gierda_amnt is None:
+        return
+    if not ctx.voice_client:
+        if ctx.author.voice:
+            await ctx.author.voice.channel.connect()
+        else:
+            return
+        
+    ydl_opts = {
+        "quiet": True,
+        "extract_flat": True,
+    }
+
+    url = "https://www.youtube.com/@gierda9729/videos"
+
+    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+        info = ydl.extract_info(url, download=False)
+
+    videos = info["entries"]
+
+    amount = min(gierda_amnt, len(videos))
+    random_videos = random.sample(videos, amount)
+
+
+    gierdeos = []
+    first = True
+    for video in random_videos:
+        video_url = f"https://www.youtube.com/watch?v={video['id']}"
+
+
+        with yt_dlp.YoutubeDL(YTDL_OPTIONS) as ydl:
+            info = ydl.extract_info(video_url, download=False)
+
+        gierdeo = {
+            "title": info["title"],
+            "url": info["url"]
+        }
+        gierdeos.append(gierdeo)
+
+        # to play the video as fast as possible
+        if first:
+            first = False
+            vc = ctx.voice_client
+
+            queue = get_queue(ctx.guild.id)
+            queue[:0] = gierdeos
+            if vc and vc.is_playing():
+                vc.stop()
+            else:
+                await play_next(ctx)
+
+
+    queue = get_queue(ctx.guild.id)
+    queue[:0] = gierdeos
+    
 
 with open("key", "r") as f:
     TOKEN = f.readline().strip()
