@@ -133,7 +133,6 @@ async def skip(ctx: commands.Context):
     if vc and vc.is_playing():
         vc.stop()
         await ctx.send("ok")
-        await play_next(ctx)
     else:
         await ctx.send("nic nie gra")
 
